@@ -1,0 +1,4 @@
+# Local environment files; keep example templates safe to commit.
+.env
+.env.*
+!.env.example
