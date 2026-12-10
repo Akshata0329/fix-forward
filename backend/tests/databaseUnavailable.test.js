@@ -6,10 +6,11 @@ import { notFound } from '../src/middleware/notFound.js'
 const originalMongoUri = process.env.MONGODB_URI
 process.env.MONGODB_URI = ''
 
-const [{ default: app }, database, { errorHandler }] = await Promise.all([
+const [{ default: app }, database, { createErrorHandler, errorHandler }, { default: ApiError }] = await Promise.all([
   import('../src/app.js'),
   import('../src/config/db.js'),
   import('../src/middleware/errorHandler.js'),
+  import('../src/utils/ApiError.js'),
 ])
 
 if (originalMongoUri === undefined) {
@@ -135,4 +136,44 @@ test('not-found responses do not reflect request paths or query values', () => {
   assert.equal(response.statusCode, 404)
   assert.equal(responseBody.message, 'Route not found.')
   assert.equal(JSON.stringify(responseBody).includes('private-value'), false)
+})
+
+test('production errorHandler preserves operational 503 messages without leaking details and masks 500 errors', () => {
+  const prodHandler = createErrorHandler({ isProduction: true })
+  const originalConsoleError = console.error
+  console.error = () => {}
+  try {
+    let responseBody
+    const response = {
+      statusCode: 200,
+      status(code) {
+        this.statusCode = code
+        return this
+      },
+      json(body) {
+        responseBody = body
+        return this
+      },
+    }
+
+    const serviceError = new ApiError(503, 'Image upload is unavailable: Cloudinary credentials are not configured.', {
+      internalHint: 'do-not-expose',
+    })
+    prodHandler(serviceError, {}, response, () => {})
+    assert.equal(response.statusCode, 503)
+    assert.equal(responseBody.message, 'Image upload is unavailable: Cloudinary credentials are not configured.')
+    assert.equal('details' in responseBody, false)
+
+    const internal500 = new ApiError(500, 'Authentication is not configured: JWT_SECRET is missing.')
+    prodHandler(internal500, {}, response, () => {})
+    assert.equal(response.statusCode, 500)
+    assert.equal(responseBody.message, 'Internal server error')
+
+    const unexpected = new Error('Unhandled boom')
+    prodHandler(unexpected, {}, response, () => {})
+    assert.equal(response.statusCode, 500)
+    assert.equal(responseBody.message, 'Internal server error')
+  } finally {
+    console.error = originalConsoleError
+  }
 })
