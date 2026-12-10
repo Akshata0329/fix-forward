@@ -252,17 +252,22 @@ test('RAG can use Gemini for generation and embeddings while preserving citation
   assert.equal(retrievalModel, 'gemini-embedding-001')
 })
 
-test('RAG handles empty and irrelevant knowledge without generating an answer', async () => {
+test('assistant falls back to guardrailed Bengaluru helpline guidance when knowledge base is empty or unmatched', async () => {
   let embeddingCalls = 0
   let generationCalls = 0
+  let capturedPrompt = ''
   const provider = createProvider({
     async embedTexts(texts) {
       embeddingCalls += 1
       return texts.map(() => [1, 0])
     },
-    async generateJson() {
+    async generateJson(request) {
       generationCalls += 1
-      return {}
+      capturedPrompt = request.systemPrompt
+      return {
+        answer: 'For water leaks in Bengaluru contact BWSSB on 1916 or BBMP on 1533 for road issues.',
+        includePortalIds: ['bwssb', 'bbmp', 'hallucinated-id'],
+      }
     },
   })
   const noDocuments = createCivicKnowledgeService({
@@ -270,19 +275,26 @@ test('RAG handles empty and irrelevant knowledge without generating an answer', 
     documentRepository: { countDocuments: async () => 0 },
     vectorSearchRepository: { search: async () => [] },
   })
-  const emptyResult = await noDocuments.ask({ question: 'What is the civic procedure?' })
-  assert.equal(emptyResult.answerType, 'no_information')
+  const emptyResult = await noDocuments.ask({ question: 'Who do I call for water leaks in Bengaluru?' })
+  assert.equal(emptyResult.answerType, 'general_civic_guidance')
+  assert.match(emptyResult.answer, /1916/)
+  assert.deepEqual(emptyResult.citations.map((c) => c.sourceId), ['bwssb', 'bbmp'])
+  assert.equal(emptyResult.citations[0].sourceUrl, 'https://www.bwssb.gov.in')
+  assert.match(capturedPrompt, /BBMP/)
+  assert.match(capturedPrompt, /1533/)
+  assert.match(capturedPrompt, /Guardrails:/)
   assert.equal(embeddingCalls, 0)
+  assert.equal(generationCalls, 1)
 
   const noMatches = createCivicKnowledgeService({
     provider,
     documentRepository: { countDocuments: async () => 1 },
     vectorSearchRepository: { search: async () => [] },
   })
-  const irrelevantResult = await noMatches.ask({ question: 'What is the civic procedure?' })
-  assert.equal(irrelevantResult.answerType, 'no_information')
+  const irrelevantResult = await noMatches.ask({ question: 'Tell me about civic escalation' })
+  assert.equal(irrelevantResult.answerType, 'general_civic_guidance')
   assert.equal(embeddingCalls, 1)
-  assert.equal(generationCalls, 0)
+  assert.equal(generationCalls, 2)
 })
 
 test('RAG rejects provider citations that do not match retrieved chunks', async () => {

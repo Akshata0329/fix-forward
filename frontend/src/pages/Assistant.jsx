@@ -22,15 +22,16 @@ import {
 } from '../services/knowledgeService'
 
 const SUGGESTED_QUESTIONS = [
-  'What information should I include in a civic issue report?',
-  'How can I find updates about an issue I reported?',
-  'What should I do if a reported issue is still unresolved?',
+  'Which Bengaluru helplines and official portals handle water, electricity, or road issues?',
+  'What information should I include in a FixForward issue report?',
+  'What should I do if there is an urgent hazard like live wires or severe flooding?',
 ]
 
 const ANSWER_LABELS = {
   verified_official: 'Verified official source',
   mixed_sources: 'Official and general sources',
   general_unverified: 'General, unverified guidance',
+  general_civic_guidance: 'FixForward Assistant · Guardrailed',
   no_information: 'No verified answer found',
 }
 
@@ -39,7 +40,7 @@ function CitationList({ citations }) {
 
   return (
     <div className="mt-4 border-t border-civic-border pt-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-civic-text-muted">Sources</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-civic-text-muted">Official Resources & Sources</p>
       <ul className="mt-2 space-y-2">
         {citations.map((citation) => (
           <li key={`${citation.chunkId}:${citation.pageNumber ?? 'text'}`} className="text-sm">
@@ -53,8 +54,8 @@ function CitationList({ citations }) {
               <ExternalLink size={13} className="shrink-0" />
             </a>
             <span className="ml-1 text-xs text-civic-text-muted">
-              {citation.pageNumber ? `Page ${citation.pageNumber}` : 'Text document'}
-              {citation.authority === 'verified_official' ? ' · verified official' : ' · unverified'}
+              {citation.label || (citation.pageNumber ? `Page ${citation.pageNumber}` : 'Official portal')}
+              {citation.authority === 'verified_official' ? ' · official link' : ' · unverified'}
             </span>
           </li>
         ))}
@@ -208,9 +209,14 @@ function Assistant() {
               <p className="mt-1 text-sm leading-6 text-civic-text-secondary">
                 Answers include source links and page references when those details are available.
               </p>
-              {knowledgeStatus && !knowledgeStatus.knowledgeBaseReady && (
+              {knowledgeStatus && !knowledgeStatus.providerConfigured && (
                 <p className="mx-auto mt-3 max-w-md rounded-xl border border-state-warning/30 bg-state-warning/10 px-3 py-2 text-xs text-amber-200">
-                  No civic documents have been added to the knowledge base yet. The assistant will say when it cannot verify an answer.
+                  Assistant AI provider credentials are not configured on the backend yet.
+                </p>
+              )}
+              {knowledgeStatus && knowledgeStatus.providerConfigured && !knowledgeStatus.knowledgeBaseReady && (
+                <p className="mx-auto mt-3 max-w-md rounded-xl border border-civic-emerald/25 bg-civic-emerald/10 px-3 py-2 text-xs text-civic-text-secondary">
+                  Powered by Gemini with verified Bengaluru civic helplines (BBMP 1533, BESCOM 1912, BWSSB 1916, iPGRS 1902, Emergency 112).
                 </p>
               )}
               {statusError && (
