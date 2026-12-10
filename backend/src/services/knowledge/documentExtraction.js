@@ -1,5 +1,44 @@
-import { PDFParse } from 'pdf-parse'
 import ApiError from '../../utils/ApiError.js'
+
+function ensurePdfGlobals() {
+  if (typeof globalThis.DOMMatrix === 'undefined') {
+    globalThis.DOMMatrix = class DOMMatrixPolyfill {
+      constructor(init) {
+        if (Array.isArray(init) && init.length >= 6) {
+          ;[this.a, this.b, this.c, this.d, this.e, this.f] = init
+        } else {
+          this.a = 1
+          this.b = 0
+          this.c = 0
+          this.d = 1
+          this.e = 0
+          this.f = 0
+        }
+      }
+      multiply(other = {}) {
+        const a = this.a * (other.a ?? 1) + this.c * (other.b ?? 0)
+        const b = this.b * (other.a ?? 1) + this.d * (other.b ?? 0)
+        const c = this.a * (other.c ?? 0) + this.c * (other.d ?? 1)
+        const d = this.b * (other.c ?? 0) + this.d * (other.d ?? 1)
+        const e = this.a * (other.e ?? 0) + this.c * (other.f ?? 0) + this.e
+        const f = this.b * (other.e ?? 0) + this.d * (other.f ?? 0) + this.f
+        return new DOMMatrixPolyfill([a, b, c, d, e, f])
+      }
+      translate(tx = 0, ty = 0) {
+        return this.multiply({ a: 1, b: 0, c: 0, d: 1, e: tx, f: ty })
+      }
+      scale(sx = 1, sy = sx) {
+        return this.multiply({ a: sx, b: 0, c: 0, d: sy, e: 0, f: 0 })
+      }
+    }
+  }
+}
+
+async function loadPdfParse() {
+  ensurePdfGlobals()
+  const { PDFParse } = await import('pdf-parse')
+  return PDFParse
+}
 
 export const MAX_KNOWLEDGE_FILE_BYTES = 10 * 1024 * 1024
 export const MAX_KNOWLEDGE_PDF_PAGES = 100
@@ -28,6 +67,7 @@ export async function extractDocumentPages({ buffer, mimetype, originalName }) {
       throw new ApiError(400, 'The uploaded file is not a valid PDF document.')
     }
 
+    const PDFParse = await loadPdfParse()
     const parser = new PDFParse({ data: buffer })
     try {
       const info = await parser.getInfo()
