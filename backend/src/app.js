@@ -17,12 +17,29 @@ import ApiError from './utils/ApiError.js'
 
 const app = express()
 
-app.use(helmet())
+function isAllowedCorsOrigin(origin) {
+  if (!origin || env.frontendOrigins.includes(origin)) {
+    return true
+  }
+  if (
+    env.frontendOrigins.includes('https://fix-forward-o2uu.vercel.app') &&
+    /^https:\/\/fix-forward-o2uu(?:-[a-z0-9-]+)*\.vercel\.app$/i.test(origin)
+  ) {
+    return true
+  }
+  return false
+}
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }),
+)
 
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || env.frontendOrigins.includes(origin)) {
+      if (isAllowedCorsOrigin(origin)) {
         return callback(null, true)
       }
       return callback(new ApiError(403, 'CORS policy blocked this origin.'))
