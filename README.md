@@ -21,10 +21,10 @@ The frontend and API are separate applications. The frontend calls the backend u
 - Image upload and location selection; upload requires valid Cloudinary credentials.
 - Admin dashboard, analytics, issue map, assignment, status management, activity history, and human review of resolution evidence.
 - AI-assisted issue classification, description enhancement, and semantic duplicate suggestions.
-- Civic Knowledge document ingestion and retrieval-augmented answers with citation validation.
+- Direct Gemini-powered Bengaluru Civic Assistant with a curated official service directory and safety guardrails. Optional RAG document ingestion and citation-validated retrieval code is retained for future use.
 - Advisory resolution-evidence assessment; the final resolution decision remains with an administrator.
 
-AI, database, maps, and media capabilities that require external services are only live-verified when explicitly stated in [DEVELOPMENT_PROGRESS.md](./DEVELOPMENT_PROGRESS.md). In particular, Gemini text generation is implemented and mock-tested but its last authorized live request failed with HTTP 400 `INVALID_ARGUMENT`; it is not documented as working live. Gemini embeddings and Gemini-backed RAG have not been live-verified. Gemini image analysis remains disabled.
+AI, database, maps, and media capabilities that require external services are only live-verified when explicitly stated in [DEVELOPMENT_PROGRESS.md](./DEVELOPMENT_PROGRESS.md). Live AI verification must be performed against the deployed environment. The direct Civic Assistant does not require embeddings or RAG. Gemini embeddings and optional document RAG have not been live-verified. Gemini image analysis remains disabled.
 
 ## Requirements
 
@@ -75,7 +75,7 @@ See [backend/.env.example](./backend/.env.example) for a complete template. Set 
 
 Gemini embeddings use `gemini-embedding-001` with 1536 dimensions. OpenAI remains an independent fallback for generation and embeddings. Existing vectors are labelled by model; switching embedding providers does not convert or delete stored vectors.
 
-The backend example explicitly sets both provider selectors to Gemini. This selects the adapters only; it does not verify provider credentials or live availability. Gemini generation's current live-verification status is recorded above.
+The backend example selects Gemini for generation and optional embeddings. The public `/api/knowledge/ask` uses direct Gemini generation and the verified Bengaluru directory. Optional RAG is retained as a separate internal service capability; adding documents does not change the public assistant into a RAG endpoint. Set `GEMINI_CHAT_MODEL` to the model actually configured in your deployment. Selecting an adapter does not establish live provider availability.
 
 ### Frontend: `frontend/.env`
 
@@ -134,7 +134,7 @@ Backend tests use mocks/injected repositories for external providers. They do no
 
 ## Production and deployment checklist
 
-No hosting platform, container definition, or deployment automation is configured in this repository. Before deploying:
+Vercel deployments have been reported at `https://fix-forward-o2uu.vercel.app/` (frontend) and `https://fix-forward-ivory.vercel.app/` (backend). Three GitHub Vercel commit checks were successful for commit `859cdc3` on 2026-12-11, but complete live workflow health has not been established. Before changing production deployment:
 
 1. Use supported Node.js versions and run `npm ci` in each application directory.
 2. Set `NODE_ENV=production`, `PORT`, `MONGODB_URI`, a randomly generated `JWT_SECRET` of at least 32 bytes, and exact HTTPS `FRONTEND_URL` origins in the backend secret store.
@@ -149,10 +149,10 @@ No hosting platform, container definition, or deployment automation is configure
 
 ## Known limitations
 
-- Gemini text generation's last authorized live request returned HTTP 400 `INVALID_ARGUMENT`; a safe corrective cause was not established. Do not infer live availability from mocked tests.
+- A historical Gemini live test returned HTTP 400 `INVALID_ARGUMENT`; the current deployed model and integration still require a fresh live smoke test. Do not infer live availability from mocked tests.
 - MongoDB Atlas, Cloudinary, OpenAI, Gemini, and map-tile behavior depend on external configuration and are not all live-verified in the current environment.
 - In-memory rate limits do not coordinate across instances.
 - The frontend bundle-size warning remains.
-- The workspace does not contain Git metadata, so tracked-secret status and repository cleanliness cannot be independently verified here.
+- GitHub main was inspected at commit `859cdc3`; production secrets and Vercel environment values were not accessible. Never paste credentials into issue reports or commit them.
 
 See [DEVELOPMENT_PROGRESS.md](./DEVELOPMENT_PROGRESS.md) for phase-by-phase implementation and verification history.

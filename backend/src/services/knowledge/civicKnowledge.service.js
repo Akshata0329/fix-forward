@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import ApiError from '../../utils/ApiError.js'
 import { aiProvider } from '../ai/ai.provider.js'
+import { env } from '../../config/env.js'
+import { createDirectAssistant } from './directAssistant.js'
 import { defaultCivicDocumentRepository } from './document.repository.js'
 import { extractDocumentPages, MAX_KNOWLEDGE_TEXT_CHARS, splitDocumentIntoChunks } from './documentExtraction.js'
 import { defaultCivicVectorSearchRepository } from './mongoVectorSearch.repository.js'
@@ -196,16 +198,31 @@ function getFollowUpContext(messages) {
 
 export function createCivicKnowledgeService({
   provider = aiProvider,
+  configuredProvider = env.ai.provider,
   documentRepository = defaultCivicDocumentRepository,
   vectorSearchRepository = defaultCivicVectorSearchRepository,
   extractPages = extractDocumentPages,
   chunkDocument = splitDocumentIntoChunks,
 } = {}) {
   return {
+    askDirect: createDirectAssistant({ provider, directory: BENGALURU_CIVIC_DIRECTORY, configuredProvider, error: (status, message) => new ApiError(status, message) }),
     async getStatus() {
-      const documentCount = await documentRepository.countDocuments()
+      const directAssistantReady =
+        configuredProvider === 'gemini' &&
+        provider.providerName === 'Gemini' &&
+        Boolean(provider.isConfigured())
+
+      let documentCount = 0
+      try {
+        documentCount = await documentRepository.countDocuments()
+      } catch {
+        documentCount = 0
+      }
+
       return {
-        providerConfigured: Boolean(provider.isConfigured()),
+        assistantReady: directAssistantReady,
+        assistantMode: 'direct_gemini',
+        providerConfigured: directAssistantReady,
         embeddingConfigured: typeof provider.isEmbeddingConfigured === 'function'
           ? Boolean(provider.isEmbeddingConfigured())
           : Boolean(provider.isConfigured()),

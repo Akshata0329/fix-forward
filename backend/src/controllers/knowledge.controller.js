@@ -9,7 +9,7 @@ export function createKnowledgeController(service = defaultCivicKnowledgeService
     }),
 
     ask: asyncHandler(async (req, res) => {
-      const result = await service.ask(req.body)
+      const result = await service.askDirect(req.body)
       res.status(200).json({ success: true, data: result })
     }),
 

@@ -134,7 +134,7 @@ function Assistant() {
       <PageHeader
         eyebrow="Civic Knowledge Base"
         title="Civic Knowledge Assistant"
-        description="Ask a question and explore answers grounded in civic documents reviewed by FixForward administrators."
+        description="Ask Gemini for Bengaluru civic guidance, including verified official contact details."
         theme="citizenDark"
       />
 
@@ -158,7 +158,7 @@ function Assistant() {
             ))}
           </nav>
           <p className="mt-5 text-xs leading-5 text-civic-text-muted">
-            Answers are retrieved from indexed civic documents and should be verified for urgent or legal matters.
+            Guidance uses Gemini and a verified Bengaluru civic directory. For emergencies, call 112. Confirm time-sensitive guidance with the relevant authority.
           </p>
         </aside>
 
@@ -172,11 +172,11 @@ function Assistant() {
               <div className="flex items-center gap-2">
                 <h2 className="font-bold text-civic-text-primary">Ask FixForward</h2>
                 <span className="border-l border-civic-border pl-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-civic-emerald">
-                  Source-grounded
+                  Bengaluru guidance
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-civic-text-muted">
-                Responses use indexed documents, not a live web search.
+                Gemini-powered answers with verified Bengaluru civic service links; not a live web search.
               </p>
             </div>
           </div>
@@ -207,14 +207,14 @@ function Assistant() {
               </div>
               <h3 className="mt-4 text-lg font-bold text-civic-text-primary">Start with a civic question</h3>
               <p className="mt-1 text-sm leading-6 text-civic-text-secondary">
-                Answers include source links and page references when those details are available.
+                Relevant verified Bengaluru service contacts are shown when applicable.
               </p>
               {knowledgeStatus && !knowledgeStatus.providerConfigured && (
                 <p className="mx-auto mt-3 max-w-md rounded-xl border border-state-warning/30 bg-state-warning/10 px-3 py-2 text-xs text-amber-200">
                   Assistant AI provider credentials are not configured on the backend yet.
                 </p>
               )}
-              {knowledgeStatus && knowledgeStatus.providerConfigured && !knowledgeStatus.knowledgeBaseReady && (
+              {knowledgeStatus && knowledgeStatus.providerConfigured && (
                 <p className="mx-auto mt-3 max-w-md rounded-xl border border-civic-emerald/25 bg-civic-emerald/10 px-3 py-2 text-xs text-civic-text-secondary">
                   Powered by Gemini with verified Bengaluru civic helplines (BBMP 1533, BESCOM 1912, BWSSB 1916, iPGRS 1902, Emergency 112).
                 </p>
@@ -266,7 +266,7 @@ function Assistant() {
               </div>
               <div className="flex items-center gap-3 text-sm text-civic-text-muted">
                 <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-civic-emerald/25 bg-civic-emerald/10 text-civic-emerald"><Bot size={17} /></div>
-                <span className="flex items-center gap-2"><LoaderCircle size={15} className="animate-spin" /> Checking relevant civic sources…</span>
+                <span className="flex items-center gap-2"><LoaderCircle size={15} className="animate-spin" /> Preparing civic guidance…</span>
               </div>
             </>
           )}

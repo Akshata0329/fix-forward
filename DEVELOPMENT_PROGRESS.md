@@ -334,3 +334,7 @@
 - Created local `frontend/.env` (`VITE_API_BASE_URL=http://localhost:5000`) for local frontend-to-backend development.
 - **Verified Implemented & Passing:** Backend (`104/104` tests, `59/59` syntax check, `0` npm audit vulnerabilities), Frontend (`6/6` tests, `oxlint` `0` warnings/`0` errors across `64` files, `vite build` with `657.98 kB` chunk advisory, `0` npm audit vulnerabilities), plus prior live MongoDB Atlas persistence/index check and live Cloudinary ping/upload/retrieve/cleanup check.
 - **Live-Unverified / Manual Prerequisites:** Live Gemini text generation (last authorized call returned HTTP `400 INVALID_ARGUMENT`), live Gemini embeddings & RAG, live OpenAI calls, Git initialization/first commit (`.git` absent), and hosting/production environment configuration.
+
+## 2026-12-11 — Direct assistant V2 (proposed)
+
+Public ask uses Gemini only, with no legacy fallback. Civic responses select directory IDs; server templates and directory entries supply guidance and official contacts. General prose is unverified and may hallucinate; no structured official contacts are generated from it. Optional RAG remains unchanged. Isolated module tests passed; full checkout and live tests remain unverified. No production changes.

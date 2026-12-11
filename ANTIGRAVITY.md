@@ -20,7 +20,7 @@ Image storage: Cloudinary
 
 Maps: Leaflet and OpenStreetMap
 
-AI: LLM API, embeddings and RAG
+AI: Direct Gemini Civic Assistant with verified Bengaluru civic contacts. Embeddings and RAG are optional, not required for public assistant answers.
 
 Design direction:
 
