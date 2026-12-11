@@ -41,6 +41,9 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 
+const ALLOWED_EVIDENCE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const MAX_EVIDENCE_SIZE_BYTES = 5 * 1024 * 1024
+
 function IssueDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -58,6 +61,7 @@ function IssueDetails() {
   const [commentSubmitting, setCommentSubmitting] = useState(false)
   const [evidenceFiles, setEvidenceFiles] = useState([])
   const [evidenceNote, setEvidenceNote] = useState('')
+  const [evidenceError, setEvidenceError] = useState('')
   const [evidenceSubmitting, setEvidenceSubmitting] = useState(false)
   const evidenceFormRef = useRef(null)
 
@@ -148,6 +152,7 @@ function IssueDetails() {
     event.preventDefault()
     if (evidenceFiles.length === 0) return
 
+    setEvidenceError('')
     setEvidenceSubmitting(true)
     try {
       const uploadResponse = await uploadIssueImages(evidenceFiles)
@@ -159,10 +164,13 @@ function IssueDetails() {
       if (response?.data?.issue) setIssue(response.data.issue)
       setEvidenceFiles([])
       setEvidenceNote('')
+      setEvidenceError('')
       evidenceFormRef.current?.reset()
       showToast('Evidence submitted for administrator review.', 'success')
     } catch (submitError) {
-      showToast(submitError.message || 'Unable to submit resolution evidence.', 'warning')
+      const message = submitError.message || 'Unable to submit resolution evidence.'
+      setEvidenceError(message)
+      showToast(message, 'warning')
     } finally {
       setEvidenceSubmitting(false)
     }
@@ -374,7 +382,7 @@ function IssueDetails() {
                   Share photos showing the completed repair. An administrator reviews the submission before the issue can be marked resolved.
                 </p>
                 <label className="block text-xs font-semibold text-civic-text-secondary">
-                  Evidence photos (up to 4)
+                  Evidence photos (up to 4, JPEG/PNG/WEBP/GIF, max 5 MB each)
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/gif"
@@ -383,17 +391,47 @@ function IssueDetails() {
                     onChange={(event) => {
                       const selected = Array.from(event.target.files || [])
                       if (selected.length > 4) {
-                        showToast('Select no more than 4 evidence photos.', 'warning')
+                        const message = 'Select no more than 4 evidence photos.'
+                        setEvidenceError(message)
+                        showToast(message, 'warning')
                         event.target.value = ''
                         setEvidenceFiles([])
                         return
                       }
+                      const invalidType = selected.find((file) => !ALLOWED_EVIDENCE_TYPES.includes(file.type))
+                      if (invalidType) {
+                        const message = `Unsupported file "${invalidType.name}". Use JPEG, PNG, WEBP, or GIF images.`
+                        setEvidenceError(message)
+                        showToast(message, 'warning')
+                        event.target.value = ''
+                        setEvidenceFiles([])
+                        return
+                      }
+                      const oversized = selected.find((file) => file.size > MAX_EVIDENCE_SIZE_BYTES)
+                      if (oversized) {
+                        const message = `"${oversized.name}" exceeds the 5 MB image size limit.`
+                        setEvidenceError(message)
+                        showToast(message, 'warning')
+                        event.target.value = ''
+                        setEvidenceFiles([])
+                        return
+                      }
+                      setEvidenceError('')
                       setEvidenceFiles(selected)
                     }}
                     className="mt-1 block w-full text-sm text-civic-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-400/10 file:px-3 file:py-2 file:font-semibold file:text-civic-emerald"
                   />
                 </label>
                 <p className="text-xs text-civic-text-muted">{evidenceFiles.length} photo{evidenceFiles.length === 1 ? '' : 's'} selected.</p>
+                {evidenceError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-xl bg-red-500/10 border border-red-400/20 text-xs text-red-700 flex items-start gap-2"
+                  >
+                    <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                    <span>{evidenceError}</span>
+                  </div>
+                )}
                 <Textarea
                   value={evidenceNote}
                   onChange={(event) => setEvidenceNote(event.target.value)}

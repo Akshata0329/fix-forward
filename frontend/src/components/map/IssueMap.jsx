@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import { MapPin } from 'lucide-react'
 import { createEmeraldMarkerIcon } from './leafletIcon'
-import { createOpenStreetMapLayer } from './mapLayers'
+import {
+  SAFE_REACT_MAP_OPTIONS,
+  createOpenStreetMapLayer,
+  destroyLeafletMap,
+} from './mapLayers'
 import { getMapCoordinates } from '../../utils/geoPoint'
 
 /**
@@ -22,6 +26,7 @@ function IssueMap({ location, title, address }) {
     if (!hasValidCoords || !containerRef.current) return undefined
 
     const map = L.map(containerRef.current, {
+      ...SAFE_REACT_MAP_OPTIONS,
       center: [lat, lng],
       zoom: 15,
       scrollWheelZoom: false,
@@ -51,7 +56,7 @@ function IssueMap({ location, title, address }) {
     mapRef.current = map
 
     return () => {
-      map.remove()
+      destroyLeafletMap(map)
       mapRef.current = null
     }
   }, [hasValidCoords, lat, lng, title, address])

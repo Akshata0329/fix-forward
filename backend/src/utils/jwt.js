@@ -3,7 +3,7 @@ import { env } from '../config/env.js'
 import ApiError from './ApiError.js'
 
 function ensureJwtSecret(secretOverride) {
-  const secret = secretOverride || env.jwtSecret
+  const secret = secretOverride ?? env.jwtSecret
   if (!secret) {
     throw new ApiError(500, 'Authentication is not configured: JWT_SECRET is missing.')
   }

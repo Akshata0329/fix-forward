@@ -34,6 +34,15 @@ import {
 } from '../utils/issueMeta'
 import { useToast } from '../hooks/useToast'
 
+const ADMIN_STATUS_TRANSITIONS = {
+  reported: ['under_review', 'assigned'],
+  under_review: ['reported', 'assigned', 'in_progress'],
+  assigned: ['under_review', 'in_progress', 'resolved'],
+  in_progress: ['assigned', 'resolved', 'reopened'],
+  resolved: ['reopened'],
+  reopened: ['assigned', 'in_progress', 'resolved'],
+}
+
 function AdminIssues() {
   const { showToast } = useToast()
 
@@ -74,6 +83,7 @@ function AdminIssues() {
       department: issue.department || '',
       note: '',
     })
+    setEvidenceReviewNote('')
   }
 
   useEffect(() => {
@@ -359,6 +369,9 @@ function AdminIssues() {
                       {issue.department && (
                         <Badge variant="adminEmerald">{issue.department}</Badge>
                       )}
+                      {(issue.resolutionEvidence || []).some((entry) => entry.reviewStatus === 'pending') && (
+                        <Badge variant="adminAmber">Pending evidence</Badge>
+                      )}
                     </div>
                   </button>
                 )
@@ -470,10 +483,22 @@ function AdminIssues() {
                         onChange={(e) => setStatusForm((p) => ({ ...p, status: e.target.value }))}
                         className="w-full px-3 py-2 rounded-xl bg-[#060d1a] border border-[#1e3352] text-sm text-slate-100"
                       >
-                        {ISSUE_STATUSES.map((s) => (
-                          <option key={s.value} value={s.value}>{s.label}</option>
-                        ))}
+                        {ISSUE_STATUSES.map((s) => {
+                          const allowedNext = ADMIN_STATUS_TRANSITIONS[selectedIssue.status] || []
+                          const isSelectable = s.value === selectedIssue.status || allowedNext.includes(s.value)
+                          return (
+                            <option key={s.value} value={s.value} disabled={!isSelectable}>
+                              {s.label}
+                            </option>
+                          )
+                        })}
                       </select>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Next valid:{' '}
+                        {(ADMIN_STATUS_TRANSITIONS[selectedIssue.status] || [])
+                          .map((value) => getStatusLabel(value))
+                          .join(', ') || 'None'}
+                      </p>
                     </div>
 
                     <div>

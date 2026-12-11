@@ -71,6 +71,12 @@ function createEvidenceFixture({ resolutionEvidenceAnalyzer } = {}) {
     async findById(id) {
       return id === issue.id ? issue : null
     },
+    async findMany() {
+      return { items: [issue], total: 1 }
+    },
+    async countByStatus() {
+      return { [issue.status]: 1 }
+    },
     async save(document) {
       for (const evidence of document.resolutionEvidence) {
         if (!evidence.id) {
@@ -701,4 +707,45 @@ test('admin overview, analytics, map and activity endpoints are role-protected a
   )
   assert.equal(adminAssessment.status, 200)
   assert.equal(adminAssessment.body.data.issue.outcome, 'inconclusive')
+})
+
+test('validateResolutionEvidenceInput rejects invalid or unsafe image URLs', () => {
+  for (const badUrl of ['not-a-url', 'javascript:alert(1)', 'ftp://files.example/fix.jpg', '']) {
+    const err = validationResult(validateResolutionEvidenceInput, {}, {
+      images: [{ url: badUrl }],
+    })
+    assert.equal(err?.statusCode, 400)
+  }
+})
+
+test('admin listing, status update, and assignment preserve resolutionEvidence for non-reporter admins', async () => {
+  const fixture = createEvidenceFixture()
+  const { service, issue, citizen, admin } = fixture
+
+  await service.submitResolutionEvidence(
+    issue.id,
+    { images: [{ url: 'https://images.example/repaired.jpg', publicId: 'evidence-1' }], note: 'Done.' },
+    citizen,
+  )
+
+  const listed = await service.listAdminIssues({ page: 1, limit: 10 })
+  assert.equal(listed.issues.length, 1)
+  assert.equal(listed.issues[0].resolutionEvidence.length, 1)
+  assert.equal(listed.issues[0].resolutionEvidence[0].reviewStatus, 'pending')
+
+  const assigned = await service.assignIssue(
+    issue.id,
+    { assignedTo: 'admin-2', department: 'Water Board', note: 'Verify fix.' },
+    admin,
+  )
+  assert.equal(assigned.resolutionEvidence.length, 1)
+  assert.equal(assigned.resolutionEvidence[0].reviewStatus, 'pending')
+
+  const updated = await service.updateIssueStatus(
+    issue.id,
+    { status: 'reopened', priority: 'high', note: 'Checking before closure.' },
+    admin,
+  )
+  assert.equal(updated.resolutionEvidence.length, 1)
+  assert.equal(updated.resolutionEvidence[0].reviewStatus, 'pending')
 })

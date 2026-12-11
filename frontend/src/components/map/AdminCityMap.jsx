@@ -6,7 +6,11 @@ import { fetchAdminMapIssues } from '../../services/adminService'
 import { ISSUE_CATEGORIES, ISSUE_PRIORITIES, ISSUE_STATUSES } from '../../utils/issueMeta'
 import { getMapCoordinates } from '../../utils/geoPoint'
 import { createEmeraldMarkerIcon } from './leafletIcon'
-import { createOpenStreetMapLayer } from './mapLayers'
+import {
+  SAFE_REACT_MAP_OPTIONS,
+  createOpenStreetMapLayer,
+  destroyLeafletMap,
+} from './mapLayers'
 
 function AdminCityMap() {
   const mapContainerRef = useRef(null)
@@ -53,6 +57,7 @@ function AdminCityMap() {
 
     const firstCoordinates = getMapCoordinates(mappedIssues[0].location)
     const map = L.map(container, {
+      ...SAFE_REACT_MAP_OPTIONS,
       center: [firstCoordinates.lat, firstCoordinates.lng],
       zoom: 12,
       scrollWheelZoom: false,
@@ -76,10 +81,12 @@ function AdminCityMap() {
 
     if (markers.length > 1) {
       const bounds = L.featureGroup(markers).getBounds()
-      map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 })
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14, animate: false })
+      }
     }
 
-    return () => map.remove()
+    return () => destroyLeafletMap(map)
   }, [issues, loading, error])
 
   const updateFilter = (key, value) => {

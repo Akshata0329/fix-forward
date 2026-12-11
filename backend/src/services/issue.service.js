@@ -737,7 +737,10 @@ export function createIssueService({
           note: note.trim(),
         },
       })
-      return serializeIssue(saved, adminUser.id)
+      return serializeIssue(saved, adminUser.id, {
+        includeResolutionEvidence: true,
+        includeAiAssessment: true,
+      })
     },
 
     async assignIssue(issueId, { assignedTo, department, note = '' }, adminUser) {
@@ -803,7 +806,10 @@ export function createIssueService({
           note: note.trim(),
         },
       })
-      return serializeIssue(saved, adminUser.id)
+      return serializeIssue(saved, adminUser.id, {
+        includeResolutionEvidence: true,
+        includeAiAssessment: true,
+      })
     },
 
     async submitResolutionEvidence(issueId, { images, note = '' }, currentUser) {

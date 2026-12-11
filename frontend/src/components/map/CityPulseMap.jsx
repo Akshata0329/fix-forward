@@ -4,7 +4,11 @@ import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { getPriorityLabel, getStatusLabel } from '../../utils/issueMeta'
 import { getMapCoordinates } from '../../utils/geoPoint'
-import { createOpenStreetMapLayer } from './mapLayers'
+import {
+  SAFE_REACT_MAP_OPTIONS,
+  createOpenStreetMapLayer,
+  destroyLeafletMap,
+} from './mapLayers'
 import { createPriorityMarkerIcon } from './leafletIcon'
 
 function createClusterIcon(cluster) {
@@ -59,6 +63,7 @@ function CityPulseMap({ issues, userLocation, visible }) {
     if (!containerRef.current) return undefined
 
     const map = L.map(containerRef.current, {
+      ...SAFE_REACT_MAP_OPTIONS,
       center: [20, 0],
       zoom: 2,
       scrollWheelZoom: false,
@@ -77,7 +82,7 @@ function CityPulseMap({ issues, userLocation, visible }) {
     clusterRef.current = clusters
 
     return () => {
-      map.remove()
+      destroyLeafletMap(map)
       mapRef.current = null
       clusterRef.current = null
       userMarkerRef.current = null
@@ -116,13 +121,13 @@ function CityPulseMap({ issues, userLocation, visible }) {
         fillColor: '#0f172a',
         fillOpacity: 1,
       }).bindPopup('Your location').addTo(map)
-      map.setView([userLocation.lat, userLocation.lng], 13)
+      map.setView([userLocation.lat, userLocation.lng], 13, { animate: false })
     } else if (markers.length === 1) {
       const coordinates = markers[0].getLatLng()
-      map.setView(coordinates, 14)
+      map.setView(coordinates, 14, { animate: false })
     } else if (markers.length > 1) {
       const bounds = clusters.getBounds()
-      if (bounds.isValid()) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 })
+      if (bounds.isValid()) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14, animate: false })
     }
   }, [issues, userLocation])
 

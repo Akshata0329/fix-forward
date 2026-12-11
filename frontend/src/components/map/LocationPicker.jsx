@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { LocateFixed, MapPin, X } from 'lucide-react'
 import { createEmeraldMarkerIcon } from './leafletIcon'
-import { createOpenStreetMapLayer } from './mapLayers'
+import {
+  SAFE_REACT_MAP_OPTIONS,
+  createOpenStreetMapLayer,
+  destroyLeafletMap,
+} from './mapLayers'
 
 const DEFAULT_CENTER = [12.9716, 77.5946] // Bengaluru default view
 
@@ -34,6 +38,7 @@ function LocationPicker({ value, onChange }) {
         : DEFAULT_CENTER
 
     const map = L.map(containerRef.current, {
+      ...SAFE_REACT_MAP_OPTIONS,
       center: initialCenter,
       zoom: initial ? 15 : 12,
     })
@@ -76,7 +81,7 @@ function LocationPicker({ value, onChange }) {
     mapRef.current = map
 
     return () => {
-      map.remove()
+      destroyLeafletMap(map)
       mapRef.current = null
       markerRef.current = null
     }
